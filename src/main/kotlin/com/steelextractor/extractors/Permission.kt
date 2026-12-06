@@ -83,8 +83,6 @@ class Permission : SteelExtractor.Extractor {
 
         val be = CommandBlockEntity(pos, Blocks.COMMAND_BLOCK.defaultBlockState())
         be.setLevel(level)
-
-        // Source utilisée par le command block pour exécuter ses commandes
         val source = be.commandBlock
             .createCommandSourceStack(level, CommandSource.NULL)
 
@@ -96,7 +94,7 @@ class Permission : SteelExtractor.Extractor {
             PermissionLevel.OWNERS, PermissionLevel.ADMINS,
             PermissionLevel.GAMEMASTERS, PermissionLevel.MODERATORS
         )) {
-            if (source.permissions().hasPermission(Permission.HasCommandLevel(pl))) { // à adapter
+            if (source.permissions().hasPermission(Permission.HasCommandLevel(pl))) {
                 return pl
             }
         }
