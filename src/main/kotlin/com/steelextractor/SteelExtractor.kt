@@ -46,6 +46,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus
 import com.steelextractor.extractors.PoiTypesExtractor
 import com.steelextractor.extractors.Potions
 import com.steelextractor.extractors.StructureStarts
+import com.steelextractor.extractors.SuspiciousStewEffects
 import com.steelextractor.extractors.Tags
 import com.steelextractor.extractors.Waxables
 import kotlinx.io.IOException
@@ -272,6 +273,7 @@ object SteelExtractor : ModInitializer {
         addUnlessDisabled("WEATHERING") { Weathering() }
         addUnlessDisabled("CANDLE_CAKES") { CandleCakes() }
         addUnlessDisabled("WAXABLES") { Waxables() }
+        addUnlessDisabled("SUSPICIOUS_STEW_EFFECTS") { SuspiciousStewEffects() }
         addUnlessDisabled("POI_TYPES") { PoiTypesExtractor() }
         addUnlessDisabled("GAME_EVENTS") { GameEvents() }
         addUnlessDisabled("CUSTOM_STATS") { CustomStatRegistryExtractor() }
