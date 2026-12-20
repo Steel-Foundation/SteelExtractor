@@ -33,6 +33,7 @@ import com.steelextractor.extractors.CustomStatRegistryExtractor
 import com.steelextractor.extractors.Commands
 import com.steelextractor.extractors.EntityVariantEnums
 import com.steelextractor.extractors.EntityVariantRegistries
+import com.steelextractor.extractors.FireFlammables
 import com.steelextractor.extractors.MapDecorationTypeRegistryExtractor
 import com.steelextractor.extractors.PositionSourceTypeRegistryExtractor
 import com.steelextractor.extractors.StatTypeRegistryExtractor
@@ -291,6 +292,7 @@ object SteelExtractor : ModInitializer {
         addUnlessDisabled("WEATHERING") { Weathering() }
         addUnlessDisabled("CANDLE_CAKES") { CandleCakes() }
         addUnlessDisabled("WAXABLES") { Waxables() }
+        addUnlessDisabled("FIRE_FLAMMABLES") { FireFlammables() }
         addUnlessDisabled("POI_TYPES") { PoiTypesExtractor() }
         addUnlessDisabled("GAME_EVENTS") { GameEvents() }
         addUnlessDisabled("CUSTOM_STATS") { CustomStatRegistryExtractor() }
