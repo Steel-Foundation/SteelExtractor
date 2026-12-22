@@ -37,7 +37,7 @@ object MapItems {
                 val plains = biomes.getOrThrow(Biomes.PLAINS)
                 for (cx in -5..4) {
                     for (cz in -5..4) {
-                        level.getChunk(cx, cz).fillBiomesFromNoise { x, _, z ->
+                        level.getChunk(cx, cz).fillBiomes { x, _, z ->
                             if (x < -8 || (x < 8 && ((x * 3 + z * 5) and 7) < 4)) ocean else plains
                         }
                     }

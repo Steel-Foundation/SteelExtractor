@@ -7,7 +7,6 @@ import com.steelextractor.SteelExtractor
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.server.MinecraftServer
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
-import net.minecraft.world.level.block.state.properties.Property
 import net.minecraft.world.level.material.FlowingFluid
 import org.slf4j.LoggerFactory
 import java.lang.reflect.Field
@@ -88,8 +87,7 @@ class Fluids : SteelExtractor.Extractor {
 
                 // Bucket item
                 val bucketItem = fluid.bucket
-                val bucketKey = BuiltInRegistries.ITEM.getKey(bucketItem)
-                fluidJson.addProperty("bucket_item", bucketKey?.path)
+                fluidJson.addProperty("bucket_item", bucketItem.identifier().path)
 
                 // Behavior properties
                 val behaviorJson = JsonObject()
@@ -105,18 +103,12 @@ class Fluids : SteelExtractor.Extractor {
                     behaviorJson.addProperty("explosion_resistance", explosionResistance)
                 }
 
+                behaviorJson.addProperty("drag", fluid.drag)
+                behaviorJson.addProperty("fall_distance_multiplier", fluid.fallDistanceMultiplier)
+
                 // FlowingFluid specific properties
                 if (fluid is FlowingFluid) {
                     behaviorJson.addProperty("is_flowing_fluid", true)
-
-                    // Source and flowing fluid references
-                    val sourceFluid = fluid.source
-                    val sourceKey = BuiltInRegistries.FLUID.getKey(sourceFluid)
-                    behaviorJson.addProperty("source_fluid", sourceKey?.path)
-
-                    val flowingFluid = fluid.flowing
-                    val flowingKey = BuiltInRegistries.FLUID.getKey(flowingFluid)
-                    behaviorJson.addProperty("flowing_fluid", flowingKey?.path)
 
                     // Tick delay
                     behaviorJson.addProperty("tick_delay", fluid.getTickDelay(world))
@@ -156,7 +148,7 @@ class Fluids : SteelExtractor.Extractor {
                 val defaultProps = JsonArray()
                 for (prop in fluid.stateDefinition.properties) {
                     val comparableValue = fluidState.getValue(prop)
-                    val valueString = (prop as Property<Comparable<*>>).getName(comparableValue as Comparable<*>)
+                    val valueString = prop.value(fluidState).valueName()
 
                     val prefixedValueString = when (comparableValue) {
                         is Boolean -> "bool_$valueString"
