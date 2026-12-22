@@ -23,7 +23,7 @@ class Permission : SteelExtractor.Extractor {
     }
 
     override fun extract(server: MinecraftServer): JsonElement {
-        val dispatcher = server.commands.dispatcher
+        val dispatcher = vanillaCommandDispatcher(server)
         val levels = arrayOf(
             LevelBasedPermissionSet.NO_PERMISSIONS,
             LevelBasedPermissionSet.MODERATOR,
@@ -34,9 +34,9 @@ class Permission : SteelExtractor.Extractor {
         val perms = Array(5) { mutableSetOf<String>() }
         for (command in dispatcher.root.children) {
             for (i in 0..4) {
-                val source = server.createCommandSourceStack().withPermission(levels[i])
+                val source = server.createCommandSourceStack(server.overworld()).withPermission(levels[i])
                 if (command.requirement.test(source)) {
-                    perms[i].add("minecraft:command.${(command as LiteralCommandNode).literal}")
+                    perms[i].add("minecraft:command.${(command as LiteralCommandNode<*>).literal}")
                     break
                 }
             }

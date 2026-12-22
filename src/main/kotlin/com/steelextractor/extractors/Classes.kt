@@ -5,6 +5,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.mojang.serialization.JsonOps
 import com.steelextractor.SteelExtractor
+import net.minecraft.core.Holder
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceKey
 import net.minecraft.server.MinecraftServer
@@ -49,6 +50,7 @@ class Classes : SteelExtractor.Extractor {
                 key,
                 IntProviders.CODEC.encodeStart(JsonOps.INSTANCE, value).getOrThrow()
             )
+            is Holder<*> -> trySerialize(value.value(), key, json, depth)
             is Enum<*> -> json.addProperty(key, value.name.lowercase())
             is Fluid -> BuiltInRegistries.FLUID.getKey(value)?.path?.let { json.addProperty(key, it) }
             is SoundEvent -> BuiltInRegistries.SOUND_EVENT.getKey(value)?.path?.let { json.addProperty(key, it) }

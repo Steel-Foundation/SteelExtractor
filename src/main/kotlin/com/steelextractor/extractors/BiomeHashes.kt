@@ -70,7 +70,7 @@ class BiomeHashes : SteelExtractor.Extractor {
         val noiseRegistry = server.registryAccess().lookupOrThrow(Registries.NOISE)
 
         val randomState = if (chunkGenerator is NoiseBasedChunkGenerator) {
-            RandomState.create(noiseRegistry, SEED, chunkGenerator.generatorSettings().value())
+            RandomState.createForGenerator(noiseRegistry, SEED, chunkGenerator, level)
         } else {
             logger.warn("Chunk generator for $name is not NoiseBasedChunkGenerator, using level's RandomState")
             level.chunkSource.randomState()

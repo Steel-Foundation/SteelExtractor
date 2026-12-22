@@ -79,6 +79,8 @@ class ParticleTypeRegistryExtractor : SteelExtractor.Extractor {
             ParticleTypes.SHRIEK -> "shriek"
             ParticleTypes.TRAIL -> "trail"
             ParticleTypes.VIBRATION -> "vibration"
+            ParticleTypes.CURRENT_DOWN -> "water_current_down"
+            ParticleTypes.BUBBLE_COLUMN_UP -> "bubble_column_up"
             else -> error("Unknown parameterized particle type: ${BuiltInRegistries.PARTICLE_TYPE.getKey(particleType)}")
         }
     }
@@ -174,4 +176,18 @@ class NumberFormatTypeRegistryExtractor : SteelExtractor.Extractor {
 
     override fun extract(server: MinecraftServer): JsonElement =
         extractBuiltInRegistry(BuiltInRegistries.NUMBER_FORMAT_TYPE)
+}
+
+class CommandArgumentTypeRegistryExtractor : SteelExtractor.Extractor {
+    override fun fileName(): String = "steel-registry/build_assets/command_argument_types.json"
+
+    override fun extract(server: MinecraftServer): JsonElement =
+        extractBuiltInRegistry(BuiltInRegistries.COMMAND_ARGUMENT_TYPE)
+}
+
+class CommandSuggestionTypeRegistryExtractor : SteelExtractor.Extractor {
+    override fun fileName(): String = "steel-registry/build_assets/command_suggestion_types.json"
+
+    override fun extract(server: MinecraftServer): JsonElement =
+        extractBuiltInRegistry(BuiltInRegistries.COMMAND_SUGGESTION_TYPE)
 }

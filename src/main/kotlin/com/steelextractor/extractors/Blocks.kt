@@ -16,10 +16,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument
-import net.minecraft.world.level.block.state.properties.Property
-import net.minecraft.world.level.block.SoundType
 import net.minecraft.world.level.material.PushReaction
-import net.minecraft.world.level.material.FlowingFluid
 import net.minecraft.world.level.storage.loot.LootTable
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.shapes.CollisionContext
@@ -419,7 +416,7 @@ class Blocks : SteelExtractor.Extractor {
         return StateFluidProperties(
             BuiltInRegistries.FLUID.getKey(fluidState.type).path,
             fluidState.amount,
-            fluidState.hasProperty(FlowingFluid.FALLING) && fluidState.getValue(FlowingFluid.FALLING),
+            fluidState.isFalling,
         )
     }
 
@@ -590,12 +587,8 @@ class Blocks : SteelExtractor.Extractor {
             )
 
 
-            val soundType = getPrivateFieldValue<SoundType>(behaviourProps, "soundType")
-            if (soundType != null) {
-                val soundTypeName = getConstantName(SoundType::class.java, soundType)
-                if (soundTypeName != null) {
-                    behaviourJson.addProperty("sound_type", soundTypeName)
-                }
+            block.defaultBlockState().sounds.ifPresent { soundSet ->
+                behaviourJson.addProperty("block_sound_set", soundSet.identifier().toString())
             }
 
             behaviourJson.addProperty("friction", getPrivateFieldValue<Float>(behaviourProps, "friction"))
@@ -679,7 +672,7 @@ class Blocks : SteelExtractor.Extractor {
             val state = block.defaultBlockState();
             for (prop in block.stateDefinition.properties) {
                 val comparableValue = state.getValue(prop)
-                val valueString = (prop as Property<Comparable<*>>).getName(comparableValue as Comparable<*>)
+                val valueString = prop.value(state).valueName()
 
                 val prefixedValueString = when (comparableValue) {
                     is Boolean -> "bool_$valueString"

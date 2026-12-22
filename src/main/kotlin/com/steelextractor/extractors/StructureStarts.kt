@@ -142,17 +142,16 @@ class StructureStarts : SteelExtractor.Extractor {
             }
 
             val starts = chunk.allStarts
-            val validStarts = starts.filter { (_, start) -> start.isValid }
             val references = chunk.allReferences.filter { (_, set) -> !set.isEmpty() }
 
-            if (validStarts.isEmpty() && references.isEmpty()) continue
+            if (starts.isEmpty() && references.isEmpty()) continue
 
             val chunkJson = JsonObject()
             chunkJson.addProperty("x", pos.x)
             chunkJson.addProperty("z", pos.z)
 
             val startsArray = JsonArray()
-            for ((structure, start) in validStarts) {
+            for ((structure, start) in starts) {
                 val startJson = JsonObject()
                 val structureKey = structureRegistry.getKey(structure)
                 startJson.addProperty("structure", structureKey?.toString() ?: "unknown")
@@ -192,7 +191,7 @@ class StructureStarts : SteelExtractor.Extractor {
             }
             chunkJson.add("starts", startsArray)
 
-            if (validStarts.isNotEmpty()) chunksWithStarts++
+            if (starts.isNotEmpty()) chunksWithStarts++
 
             // Cross-chunk references: which structures (by id) in nearby chunks
             // have a BB that intersects this chunk, plus the source chunk positions.
