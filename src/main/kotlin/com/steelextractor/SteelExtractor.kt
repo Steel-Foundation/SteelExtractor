@@ -1,6 +1,5 @@
 package com.steelextractor
 
-import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.steelextractor.extractors.Attributes
@@ -63,11 +62,8 @@ import kotlinx.io.IOException
 import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
-import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.server.MinecraftServer
 import org.slf4j.LoggerFactory
-import java.io.FileWriter
-import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -238,14 +234,6 @@ object SteelExtractor : ModInitializer {
     }
 
     override fun onInitialize() {
-        logger.info("Hello Fabric world!")
-
-        val test = BuiltInRegistries.BLOCK.byId(5);
-        logger.info(test.toString())
-
-        val test2 = BuiltInRegistries.FLUID.byId(2)
-        logger.info(test2.toString())
-
         // Build immediate extractors list conditionally. To disable a particular extractor,
         // set STEEL_EXTRACTOR_DISABLE_<NAME>=1 (or true/yes).
         val immediateExtractors = mutableListOf<Extractor>()
@@ -378,15 +366,13 @@ object SteelExtractor : ModInitializer {
             return
         }
 
-        val gson = GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create()
-
         ServerLifecycleEvents.SERVER_STARTED.register(ServerLifecycleEvents.ServerStarted { server: MinecraftServer ->
             if (envFlag(DEBUG_SKIP_IMMEDIATE_ENV)) {
                 logger.warn("Skipping immediate extractors because $DEBUG_SKIP_IMMEDIATE_ENV is enabled")
             } else {
                 val timeInMillis = measureTimeMillis {
                     for (ext in immediateExtractors) {
-                        runExtractor(ext, outputDirectory, gson, server)
+                        runExtractor(ext, outputDirectory, server)
                     }
                 }
                 logger.info("Immediate extractors done, took ${timeInMillis}ms")
@@ -652,16 +638,7 @@ object SteelExtractor : ModInitializer {
             // Wait for all chunks to finish all stages
             if (ChunkStageHashStorage.getReadyCount() >= ChunkStageHashStorage.getTrackedCount()) {
                 chunkExtractorDone = true
-                try {
-                    val out = outputDirectory.resolve(chunkStageExtractor.fileName())
-                    Files.createDirectories(out.parent)
-                    val fileWriter = FileWriter(out.toFile(), StandardCharsets.UTF_8)
-                    gson.toJson(chunkStageExtractor.extract(server), fileWriter)
-                    fileWriter.close()
-                    logger.info("Wrote " + out.toAbsolutePath())
-                } catch (e: java.lang.Exception) {
-                    logger.error("Extractor for \"${chunkStageExtractor.fileName()}\" failed.", e)
-                }
+                runExtractor(chunkStageExtractor, outputDirectory, server)
                 if (ENABLE_BINARY_DUMP) {
                     try {
                         chunkStageExtractor.writeBinaryBlockData(outputDirectory)
@@ -676,20 +653,17 @@ object SteelExtractor : ModInitializer {
                 }
                 if (ENABLE_SPAWN_HASHES) {
                     val out = outputDirectory.resolve(ChunkSpawnTraces.OUTPUT_PATH)
-                    Files.createDirectories(out.parent)
-                    Files.newBufferedWriter(out, StandardCharsets.UTF_8).use { writer ->
-                        val fixture = ChunkSpawnTraces.extract(server.overworld().seed)
-                        val clusterOrigins = JsonArray()
-                        for (cluster in generationClusters) {
-                            val origin = JsonArray()
-                            origin.add(cluster.first().x)
-                            origin.add(cluster.first().z)
-                            clusterOrigins.add(origin)
-                        }
-                        fixture.add("cluster_origins", clusterOrigins)
-                        fixture.addProperty("cluster_size", CLUSTER_SIZE)
-                        gson.toJson(fixture, writer)
+                    val fixture = ChunkSpawnTraces.extract(server.overworld().seed)
+                    val clusterOrigins = JsonArray()
+                    for (cluster in generationClusters) {
+                        val origin = JsonArray()
+                        origin.add(cluster.first().x)
+                        origin.add(cluster.first().z)
+                        clusterOrigins.add(origin)
                     }
+                    fixture.add("cluster_origins", clusterOrigins)
+                    fixture.addProperty("cluster_size", CLUSTER_SIZE)
+                    JsonFormat.write(fixture, out)
                     logger.info("Wrote " + out.toAbsolutePath())
                 }
                 logger.info("All extractors complete!")
@@ -701,15 +675,11 @@ object SteelExtractor : ModInitializer {
     private fun runExtractor(
         ext: Extractor,
         outputDirectory: Path,
-        gson: com.google.gson.Gson,
         server: MinecraftServer
     ) {
         try {
             val out = outputDirectory.resolve(ext.fileName())
-            Files.createDirectories(out.parent)
-            val fileWriter = FileWriter(out.toFile(), StandardCharsets.UTF_8)
-            gson.toJson(ext.extract(server), fileWriter)
-            fileWriter.close()
+            JsonFormat.write(ext.extract(server), out)
             logger.info("Wrote " + out.toAbsolutePath())
         } catch (e: java.lang.Exception) {
             logger.error("Extractor for \"${ext.fileName()}\" failed.", e)

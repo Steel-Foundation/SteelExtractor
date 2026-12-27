@@ -6,6 +6,8 @@ import com.google.gson.JsonObject
 import com.steelextractor.SteelExtractor
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.server.MinecraftServer
+import net.minecraft.world.level.block.Block
+
 class PoiTypesExtractor : SteelExtractor.Extractor {
     override fun fileName(): String {
         return "steel-registry/build_assets/poi_types.json"
@@ -29,10 +31,11 @@ class PoiTypesExtractor : SteelExtractor.Extractor {
             poiJson.addProperty("valid_range", poiType.validRange())
 
             val blockStatesJson = JsonArray()
-            for (blockState in poiType.matchingStates()) {
+            // The matching states are an unordered set.
+            for (blockState in poiType.matchingStates().sortedBy(Block::getId)) {
                 val block = blockState.block
                 val blockKey = BuiltInRegistries.BLOCK.getKey(block)
-                val blockStateId = net.minecraft.world.level.block.Block.getId(blockState)
+                val blockStateId = Block.getId(blockState)
 
                 val stateJson = JsonObject()
                 stateJson.addProperty("block", blockKey?.path ?: "unknown")

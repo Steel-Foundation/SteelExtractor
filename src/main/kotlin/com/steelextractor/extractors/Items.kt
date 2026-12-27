@@ -38,7 +38,6 @@ class Items : SteelExtractor.Extractor {
             val itemJson = JsonObject()
 
 
-            itemJson.addProperty("id", BuiltInRegistries.ITEM.getId(item))
             itemJson.addProperty("name", BuiltInRegistries.ITEM.getKey(item).path)
 
             if (item is BlockItem) {
@@ -65,9 +64,6 @@ class Items : SteelExtractor.Extractor {
             }
 
             itemJson.add("components", sortedComponents)
-
-            itemJson.addProperty("class", item.javaClass.simpleName)
-
 
             itemsJson.add(itemJson)
         }

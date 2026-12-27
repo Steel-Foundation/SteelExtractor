@@ -151,7 +151,11 @@ class StructureStarts : SteelExtractor.Extractor {
             chunkJson.addProperty("z", pos.z)
 
             val startsArray = JsonArray()
-            for ((structure, start) in starts) {
+            // Sort by structure id for deterministic output.
+            val sortedStarts = starts.entries.sortedBy {
+                structureRegistry.getKey(it.key)?.toString() ?: "unknown"
+            }
+            for ((structure, start) in sortedStarts) {
                 val startJson = JsonObject()
                 val structureKey = structureRegistry.getKey(structure)
                 startJson.addProperty("structure", structureKey?.toString() ?: "unknown")

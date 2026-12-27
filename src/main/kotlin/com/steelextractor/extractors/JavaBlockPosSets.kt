@@ -1,13 +1,12 @@
 package com.steelextractor.extractors
 
-import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.steelextractor.JsonFormat
 import net.minecraft.SharedConstants
 import net.minecraft.core.BlockPos
 import java.lang.management.ManagementFactory
 import java.nio.charset.StandardCharsets
-import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.HashMap
@@ -43,11 +42,7 @@ object JavaBlockPosSets {
         }
         val directory = Path.of(System.getenv("STEEL_EXTRACTOR_OUTPUT_DIRECTORY") ?: "steel_extractor_output")
         val output = directory.resolve("steel-core/test_assets/java_block_pos_sets.json")
-        Files.createDirectories(output.parent)
-        Files.newBufferedWriter(output, StandardCharsets.UTF_8).use { writer ->
-            GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create().toJson(root, writer)
-            writer.appendLine()
-        }
+        JsonFormat.write(root, output)
         println("Wrote ${output.toAbsolutePath()}")
     }
 
