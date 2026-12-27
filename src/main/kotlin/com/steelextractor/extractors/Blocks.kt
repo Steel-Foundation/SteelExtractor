@@ -1,8 +1,11 @@
 package com.steelextractor.extractors
 
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.stream.JsonWriter
 import com.mojang.serialization.JsonOps
 import com.steelextractor.SteelExtractor
 import net.minecraft.core.BlockPos
@@ -21,13 +24,13 @@ import net.minecraft.world.level.storage.loot.LootTable
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.shapes.CollisionContext
 import org.slf4j.LoggerFactory
+import java.io.Writer
 import java.lang.reflect.Field
 import java.util.*
 import kotlin.math.abs
 
 class Blocks : SteelExtractor.Extractor {
     private val logger = LoggerFactory.getLogger("steel-extractor-blocks")
-    private val shapes: LinkedHashMap<AABB, Int> = LinkedHashMap()
 
     private enum class OffsetType {
         NONE,
@@ -47,15 +50,8 @@ class Blocks : SteelExtractor.Extractor {
         val falling: Boolean,
     )
 
-    private data class ShapeData(
-        val defaultAabbs: List<AABB>,
-        val defaultIdxs: JsonArray,
-        val shapeMap: LinkedHashMap<List<AABB>, JsonArray>,
-    )
-
     private data class ShapeChannel(
         val jsonName: String,
-        val displayName: String,
         val shapeExtractor: (BlockState, BlockPos) -> List<AABB>,
     )
 
@@ -219,38 +215,26 @@ class Blocks : SteelExtractor.Extractor {
         return shapeAabbs.map { box -> box.move(-offset.x, -offset.y, -offset.z) }
     }
 
-    /**
-     * Computes shape data (default + overwrites) for a given shape extractor function.
-     * Returns the default AABBs, their top-level shape indices, and the deduplicated
-     * shape map used to build overwrites.
-     */
-    private fun computeShapeData(
-        possibleStates: List<BlockState>,
-        usesOffset: Boolean,
-        shapeExtractor: (BlockState, BlockPos) -> List<AABB>,
-    ): ShapeData {
+    /** Returns the most common shape among the states, preferring the earliest on ties. */
+    private fun mostFrequentShape(stateShapes: List<List<AABB>>): List<AABB> {
         val shapeCounts = LinkedHashMap<List<AABB>, Int>()
-        val shapeMap = LinkedHashMap<List<AABB>, JsonArray>()
+        for (shape in stateShapes) {
+            shapeCounts.merge(shape, 1, Int::plus)
+        }
+        return shapeCounts.maxByOrNull { it.value }?.key ?: emptyList()
+    }
 
-        for (state in possibleStates) {
-            val shapeAabbs = normalizeShapeAabbs(state, BlockPos.ZERO, usesOffset, shapeExtractor)
-            val currentShapeJsonArray = JsonArray()
-            for (box in shapeAabbs) {
-                val idx = shapes.putIfAbsent(box, shapes.size)
-                currentShapeJsonArray.add(Objects.requireNonNullElseGet(idx) { shapes.size - 1 })
+    /** Writes each box as `[minX, minY, minZ, maxX, maxY, maxZ]`. */
+    private fun boxesJson(boxes: List<AABB>): JsonArray {
+        val boxesJson = JsonArray()
+        for (box in boxes) {
+            val boxJson = JsonArray()
+            for (coordinate in doubleArrayOf(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)) {
+                boxJson.add(coordinate)
             }
-
-            shapeCounts.merge(shapeAabbs, 1, Int::plus)
-            shapeMap.putIfAbsent(shapeAabbs, currentShapeJsonArray)
+            boxesJson.add(boxJson)
         }
-
-        val mostFrequentEntry = shapeCounts.maxByOrNull { it.value }
-
-        return if (mostFrequentEntry != null) {
-            ShapeData(mostFrequentEntry.key, shapeMap[mostFrequentEntry.key]!!, shapeMap)
-        } else {
-            ShapeData(emptyList(), JsonArray(), shapeMap)
-        }
+        return boxesJson
     }
 
     /**
@@ -271,33 +255,22 @@ class Blocks : SteelExtractor.Extractor {
 
     private fun buildShapeDataJson(
         possibleStates: List<BlockState>,
-        shapeData: ShapeData,
         usesOffset: Boolean,
-        shapeName: String,
         shapeExtractor: (BlockState, BlockPos) -> List<AABB>,
     ): JsonObject {
+        val stateShapes = possibleStates.map { normalizeShapeAabbs(it, BlockPos.ZERO, usesOffset, shapeExtractor) }
+        val defaultShape = mostFrequentShape(stateShapes)
+
         val shapeJson = JsonObject()
         shapeJson.addProperty("usesOffset", usesOffset)
-        shapeJson.add("default", shapeData.defaultIdxs)
+        shapeJson.add("default", boxesJson(defaultShape))
 
         val overwrites = JsonArray()
-        for (i in possibleStates.indices) {
-            val state = possibleStates[i]
-            val currentAabbs = normalizeShapeAabbs(state, BlockPos.ZERO, usesOffset, shapeExtractor)
-
-            if (shapesDiffer(currentAabbs, shapeData.defaultAabbs)) {
+        for ((i, shape) in stateShapes.withIndex()) {
+            if (shapesDiffer(shape, defaultShape)) {
                 val overwrite = JsonObject()
-                val shapeIdxs = shapeData.shapeMap[currentAabbs] ?: run {
-                    logger.error("$shapeName shape not found in map for state offset $i. Recalculating.")
-                    val tempArray = JsonArray()
-                    for (box in currentAabbs) {
-                        val idx = shapes.putIfAbsent(box, shapes.size)
-                        tempArray.add(Objects.requireNonNullElseGet(idx) { shapes.size - 1 })
-                    }
-                    tempArray
-                }
                 overwrite.addProperty("offset", i)
-                overwrite.add("shapes", shapeIdxs)
+                overwrite.add("shapes", boxesJson(shape))
                 overwrites.add(overwrite)
             }
         }
@@ -320,38 +293,31 @@ class Blocks : SteelExtractor.Extractor {
         }
 
         val channels = listOf(
-            ShapeChannel("collision_shapes", "Collision") { state, pos ->
+            ShapeChannel("collision_shapes") { state, pos ->
                 state.getCollisionShape(EmptyBlockGetter.INSTANCE, pos).toAabbs()
             },
-            ShapeChannel("support_shapes", "Support") { state, pos ->
+            ShapeChannel("support_shapes") { state, pos ->
                 state.getBlockSupportShape(EmptyBlockGetter.INSTANCE, pos).toAabbs()
             },
-            ShapeChannel("outline_shapes", "Outline") { state, pos ->
+            ShapeChannel("outline_shapes") { state, pos ->
                 state.getShape(EmptyBlockGetter.INSTANCE, pos).toAabbs()
             },
-            ShapeChannel("occlusion_shapes", "Occlusion") { state, _ ->
+            ShapeChannel("occlusion_shapes") { state, _ ->
                 state.getOcclusionShape().toAabbs()
             },
-            ShapeChannel("interaction_shapes", "Interaction") { state, pos ->
+            ShapeChannel("interaction_shapes") { state, pos ->
                 state.getInteractionShape(EmptyBlockGetter.INSTANCE, pos).toAabbs()
             },
-            ShapeChannel("visual_shapes", "Visual") { state, pos ->
+            ShapeChannel("visual_shapes") { state, pos ->
                 state.getVisualShape(EmptyBlockGetter.INSTANCE, pos, CollisionContext.empty()).toAabbs()
             },
         )
 
         for (channel in channels) {
             val usesOffset = shapeChannelUsesOffset(possibleStates, channel.shapeExtractor)
-            val shapeData = computeShapeData(possibleStates, usesOffset, channel.shapeExtractor)
             resultJson.add(
                 channel.jsonName,
-                buildShapeDataJson(
-                    possibleStates,
-                    shapeData,
-                    usesOffset,
-                    channel.displayName,
-                    channel.shapeExtractor,
-                )
+                buildShapeDataJson(possibleStates, usesOffset, channel.shapeExtractor),
             )
         }
 
@@ -549,6 +515,41 @@ class Blocks : SteelExtractor.Extractor {
         return resultJson
     }
 
+    /** Keeps each per-state value on one line so that diffs stay proportional to the change. */
+    override fun write(json: JsonElement, gson: Gson, writer: Writer) {
+        val compactGson = GsonBuilder().disableHtmlEscaping().create()
+        val jsonWriter = gson.newJsonWriter(writer)
+        writeElement(json, compactGson, jsonWriter)
+        jsonWriter.flush()
+    }
+
+    private fun writeElement(json: JsonElement, compactGson: Gson, writer: JsonWriter) {
+        when (json) {
+            is JsonObject -> {
+                writer.beginObject()
+                for ((name, value) in json.entrySet()) {
+                    writer.name(name)
+                    when (name) {
+                        "default" -> writer.jsonValue(compactGson.toJson(value))
+                        "overwrites" -> {
+                            writer.beginArray()
+                            value.asJsonArray.forEach { writer.jsonValue(compactGson.toJson(it)) }
+                            writer.endArray()
+                        }
+                        else -> writeElement(value, compactGson, writer)
+                    }
+                }
+                writer.endObject()
+            }
+            is JsonArray -> {
+                writer.beginArray()
+                json.forEach { writeElement(it, compactGson, writer) }
+                writer.endArray()
+            }
+            else -> writer.jsonValue(compactGson.toJson(json))
+        }
+    }
+
     override fun extract(server: MinecraftServer): JsonElement {
         val topLevelJson = JsonObject()
 
@@ -712,23 +713,6 @@ class Blocks : SteelExtractor.Extractor {
             blocksJson.add(blockJson)
         }
 
-        val shapesJson = JsonArray()
-        for (shape in shapes.keys) {
-            val shapeJson = JsonObject()
-            val min = JsonArray()
-            min.add(shape.minX)
-            min.add(shape.minY)
-            min.add(shape.minZ)
-            val max = JsonArray()
-            max.add(shape.maxX)
-            max.add(shape.maxY)
-            max.add(shape.maxZ)
-            shapeJson.add("min", min)
-            shapeJson.add("max", max)
-            shapesJson.add(shapeJson)
-        }
-
-        topLevelJson.add("shapes", shapesJson)
         topLevelJson.add("blocks", blocksJson)
 
         return topLevelJson

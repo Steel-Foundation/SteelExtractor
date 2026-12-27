@@ -708,7 +708,7 @@ object SteelExtractor : ModInitializer {
             val out = outputDirectory.resolve(ext.fileName())
             Files.createDirectories(out.parent)
             val fileWriter = FileWriter(out.toFile(), StandardCharsets.UTF_8)
-            gson.toJson(ext.extract(server), fileWriter)
+            ext.write(ext.extract(server), gson, fileWriter)
             fileWriter.close()
             logger.info("Wrote " + out.toAbsolutePath())
         } catch (e: java.lang.Exception) {
@@ -721,5 +721,7 @@ object SteelExtractor : ModInitializer {
 
         @Throws(Exception::class)
         fun extract(server: MinecraftServer): JsonElement
+
+        fun write(json: JsonElement, gson: com.google.gson.Gson, writer: java.io.Writer) = gson.toJson(json, writer)
     }
 }
