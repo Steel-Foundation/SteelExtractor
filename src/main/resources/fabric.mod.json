@@ -3,13 +3,9 @@
 	"id": "steel-extractor",
 	"version": "${version}",
 	"name": "Steel Extractor",
-	"description": "This is an example description! Tell everyone what your mod is about!",
-	"authors": [
-		"Me!"
-	],
+	"description": "Extracts vanilla Minecraft data for Steel",
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"sources": "https://github.com/Steel-Foundation/SteelExtractor"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/steel-extractor/icon.png",
@@ -20,26 +16,10 @@
 				"value": "com.steelextractor.SteelExtractor",
 				"adapter": "kotlin"
 			}
-		],
-		"client": [
-			{
-				"value": "com.steelextractor.SteelExtractorClient",
-				"adapter": "kotlin"
-			}
-		],
-		"fabric-datagen": [
-			{
-				"value": "com.steelextractor.SteelExtractorDataGenerator",
-				"adapter": "kotlin"
-			}
 		]
 	},
 	"mixins": [
-		"steel-extractor.mixins.json",
-		{
-			"config": "steel-extractor.client.mixins.json",
-			"environment": "client"
-		}
+		"steel-extractor.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.17.3",
@@ -47,8 +27,5 @@
 		"java": ">=25",
 		"fabric-api": "*",
 		"fabric-language-kotlin": "*"
-	},
-	"suggests": {
-		"another-mod": "*"
 	}
 }
