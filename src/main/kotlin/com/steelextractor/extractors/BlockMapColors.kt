@@ -1,9 +1,9 @@
 package com.steelextractor.extractors
 
-import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.steelextractor.JsonFormat
 import com.steelextractor.SteelExtractor
 import net.minecraft.SharedConstants
 import net.minecraft.core.BlockPos
@@ -13,7 +13,6 @@ import net.minecraft.server.MinecraftServer
 import net.minecraft.world.level.EmptyBlockGetter
 import net.minecraft.world.level.material.MapColor
 import java.lang.reflect.Modifier
-import java.nio.file.Files
 import java.nio.file.Path
 
 class BlockMapColors : SteelExtractor.Extractor {
@@ -45,10 +44,7 @@ class BlockMapColors : SteelExtractor.Extractor {
             val root = Path.of(System.getenv("STEEL_EXTRACTOR_OUTPUT_DIRECTORY") ?: "steel_extractor_output")
             val extractor = BlockMapColors()
             val output = root.resolve(extractor.fileName())
-            Files.createDirectories(output.parent)
-            Files.newBufferedWriter(output).use { writer ->
-                GsonBuilder().setPrettyPrinting().create().toJson(extractor.extractData(), writer)
-            }
+            JsonFormat.write(extractor.extractData(), output)
             println("Wrote $output")
         }
     }

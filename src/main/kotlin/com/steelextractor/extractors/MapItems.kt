@@ -1,8 +1,8 @@
 package com.steelextractor.extractors
 
-import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.steelextractor.JsonFormat
 import net.minecraft.SharedConstants
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
@@ -62,8 +62,7 @@ object MapItems {
             }
             val outputRoot = Path.of(System.getenv("STEEL_EXTRACTOR_OUTPUT_DIRECTORY") ?: "steel_extractor_output")
             val output = outputRoot.resolve("steel-core/test_assets/vanilla_map_preview.json")
-            Files.createDirectories(output.parent)
-            Files.newBufferedWriter(output).use { GsonBuilder().setPrettyPrinting().create().toJson(fixture, it) }
+            JsonFormat.write(fixture, output)
             println("Wrote $output")
         } finally {
             directory.toFile().deleteRecursively()

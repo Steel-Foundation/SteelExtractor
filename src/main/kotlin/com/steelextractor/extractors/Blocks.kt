@@ -1,17 +1,11 @@
 package com.steelextractor.extractors
 
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
-import com.google.gson.stream.JsonWriter
-import com.mojang.serialization.JsonOps
 import com.steelextractor.SteelExtractor
 import net.minecraft.core.BlockPos
-import net.minecraft.core.Holder
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.RegistryOps
 import net.minecraft.server.MinecraftServer
 import net.minecraft.world.level.EmptyBlockGetter
 import net.minecraft.world.level.block.Block
@@ -20,11 +14,9 @@ import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument
 import net.minecraft.world.level.material.PushReaction
-import net.minecraft.world.level.storage.loot.LootTable
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.shapes.CollisionContext
 import org.slf4j.LoggerFactory
-import java.io.Writer
 import java.lang.reflect.Field
 import java.util.*
 import kotlin.math.abs
@@ -472,84 +464,6 @@ class Blocks : SteelExtractor.Extractor {
         return resultJson
     }
 
-    private fun createStateMapColorJson(block: Block): JsonObject {
-        val resultJson = JsonObject()
-        val possibleStates = block.stateDefinition.possibleStates
-        if (possibleStates.isEmpty()) {
-            resultJson.addProperty("default", 0)
-            resultJson.add("overwrites", JsonArray())
-            return resultJson
-        }
-
-        val colorCounts = LinkedHashMap<Int, Int>()
-        for (state in possibleStates) {
-            val color = state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).id
-            colorCounts.merge(color, 1, Int::plus)
-        }
-
-        var defaultColor = possibleStates[0]
-            .getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
-            .id
-        var defaultCount = 0
-        for ((color, count) in colorCounts) {
-            if (count > defaultCount) {
-                defaultColor = color
-                defaultCount = count
-            }
-        }
-        resultJson.addProperty("default", defaultColor)
-
-        val overwrites = JsonArray()
-        for (i in possibleStates.indices) {
-            val color = possibleStates[i]
-                .getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
-                .id
-            if (color != defaultColor) {
-                val overwrite = JsonObject()
-                overwrite.addProperty("offset", i)
-                overwrite.addProperty("value", color)
-                overwrites.add(overwrite)
-            }
-        }
-        resultJson.add("overwrites", overwrites)
-        return resultJson
-    }
-
-    /** Keeps each per-state value on one line so that diffs stay proportional to the change. */
-    override fun write(json: JsonElement, gson: Gson, writer: Writer) {
-        val compactGson = GsonBuilder().disableHtmlEscaping().create()
-        val jsonWriter = gson.newJsonWriter(writer)
-        writeElement(json, compactGson, jsonWriter)
-        jsonWriter.flush()
-    }
-
-    private fun writeElement(json: JsonElement, compactGson: Gson, writer: JsonWriter) {
-        when (json) {
-            is JsonObject -> {
-                writer.beginObject()
-                for ((name, value) in json.entrySet()) {
-                    writer.name(name)
-                    when (name) {
-                        "default" -> writer.jsonValue(compactGson.toJson(value))
-                        "overwrites" -> {
-                            writer.beginArray()
-                            value.asJsonArray.forEach { writer.jsonValue(compactGson.toJson(it)) }
-                            writer.endArray()
-                        }
-                        else -> writeElement(value, compactGson, writer)
-                    }
-                }
-                writer.endObject()
-            }
-            is JsonArray -> {
-                writer.beginArray()
-                json.forEach { writeElement(it, compactGson, writer) }
-                writer.endArray()
-            }
-            else -> writer.jsonValue(compactGson.toJson(json))
-        }
-    }
-
     override fun extract(server: MinecraftServer): JsonElement {
         val topLevelJson = JsonObject()
 
@@ -558,7 +472,6 @@ class Blocks : SteelExtractor.Extractor {
 
         for (block in BuiltInRegistries.BLOCK) {
             val blockJson = JsonObject()
-            blockJson.addProperty("id", BuiltInRegistries.BLOCK.getId(block))
             blockJson.addProperty("name", BuiltInRegistries.BLOCK.getKey(block).path)
 
 
@@ -603,15 +516,10 @@ class Blocks : SteelExtractor.Extractor {
             behaviourJson.addProperty("maxVerticalOffset", getProtectedFloatMethodValue(block, "getMaxVerticalOffset"))
 
             behaviourJson.addProperty("destroyTime", getPrivateFieldValue<Float>(behaviourProps, "destroyTime"))
-            behaviourJson.addProperty(
-                "explosionResistance",
-                getPrivateFieldValue<Float>(behaviourProps, "explosionResistance")
-            )
             behaviourJson.addProperty("ignitedByLava", getPrivateFieldValue<Boolean>(behaviourProps, "ignitedByLava"))
 
             behaviourJson.addProperty("liquid", getPrivateFieldValue<Boolean>(behaviourProps, "liquid"))
             behaviourJson.addProperty("isAir", getPrivateFieldValue<Boolean>(behaviourProps, "isAir"))
-            //behaviourJson.addProperty("isSuffocating", getPrivateFieldValue<Boolean>(behaviourProps, "isSuffocating"))
             behaviourJson.addProperty(
                 "requiresCorrectToolForDrops",
                 getPrivateFieldValue<Boolean>(behaviourProps, "requiresCorrectToolForDrops")
@@ -639,7 +547,6 @@ class Blocks : SteelExtractor.Extractor {
             blockJson.add("visual_shapes", shapesStructureJson.getAsJsonObject("visual_shapes"))
             blockJson.add("light_properties", createLightPropertiesJson(block))
             blockJson.add("fluid_state", createStateFluidPropertiesJson(block))
-            blockJson.add("map_color", createStateMapColorJson(block))
             blockJson.add(
                 "randomly_ticking",
                 createStateBooleanPropertiesJson(block) { state -> state.isRandomlyTicking },

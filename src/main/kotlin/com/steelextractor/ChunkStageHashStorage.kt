@@ -3,12 +3,9 @@ package com.steelextractor
 import net.minecraft.core.SectionPos
 import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.LightLayer
-import net.minecraft.world.level.chunk.status.ChunkStatus
 import net.minecraft.world.level.lighting.LevelLightEngine
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 data class DimChunkPos(val pos: ChunkPos, val dimension: String)
 
@@ -42,9 +39,6 @@ object ChunkStageHashStorage {
     private val trackedChunks = ConcurrentHashMap.newKeySet<DimChunkPos>()
     private val readyChunks = ConcurrentHashMap.newKeySet<DimChunkPos>()
 
-    @Volatile
-    private var readyLatch: CountDownLatch? = null
-
     /** Set by SteelExtractor before generating each dimension's chunks. Read by the mixin. */
     @Volatile
     var currentDimension: String = ""
@@ -55,7 +49,6 @@ object ChunkStageHashStorage {
 
     fun startTracking(chunks: Set<DimChunkPos>) {
         trackedChunks.addAll(chunks)
-        readyLatch = CountDownLatch(chunks.size)
     }
 
     fun isTracking(pos: ChunkPos, dimension: String): Boolean {
@@ -64,15 +57,7 @@ object ChunkStageHashStorage {
 
     fun markReady(pos: ChunkPos, dimension: String): Boolean {
         val key = DimChunkPos(pos, dimension)
-        if (trackedChunks.contains(key) && readyChunks.add(key)) {
-            readyLatch?.countDown()
-            return true
-        }
-        return false
-    }
-
-    fun waitForAllReady(timeoutSeconds: Long): Boolean {
-        return readyLatch?.await(timeoutSeconds, TimeUnit.SECONDS) ?: true
+        return trackedChunks.contains(key) && readyChunks.add(key)
     }
 
     fun storeHash(pos: ChunkPos, dimension: String, stageName: String, hash: String) {
@@ -105,15 +90,6 @@ object ChunkStageHashStorage {
 
     fun getReadyCount(): Int = readyChunks.size
     fun getTrackedCount(): Int = trackedChunks.size
-
-    fun clear() {
-        hashes.clear()
-        blockData.clear()
-        lightData.clear()
-        trackedChunks.clear()
-        readyChunks.clear()
-        readyLatch = null
-    }
 
     private fun MessageDigest.updateInt(value: Int) {
         update((value shr 24).toByte())
