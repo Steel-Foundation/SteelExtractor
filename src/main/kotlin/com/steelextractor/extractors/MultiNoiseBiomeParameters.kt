@@ -42,7 +42,9 @@ class MultiNoiseBiomeParameters : SteelExtractor.Extractor {
     override fun extract(server: MinecraftServer): JsonElement {
         val result = JsonObject()
 
-        for ((preset, parameterList) in MultiNoiseBiomeSourceParameterList.knownPresets()) {
+        // The presets are an unordered map.
+        val presets = MultiNoiseBiomeSourceParameterList.knownPresets().entries.sortedBy { it.key.id().toString() }
+        for ((preset, parameterList) in presets) {
             val entries = JsonArray()
 
             for (pair in parameterList.values()) {

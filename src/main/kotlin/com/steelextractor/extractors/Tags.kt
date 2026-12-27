@@ -4,47 +4,34 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.steelextractor.SteelExtractor
+import net.minecraft.core.Registry
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.server.MinecraftServer
-import org.slf4j.LoggerFactory
 
 class Tags : SteelExtractor.Extractor {
-    private val logger = LoggerFactory.getLogger("steel-extractor-tags")
-
     override fun fileName(): String {
         return "steel-registry/build_assets/tags.json"
     }
 
-    override fun extract(server: MinecraftServer): JsonElement {
-        val topLevelJson = JsonObject()
-        val blockTagsJson = JsonObject()
+    override fun extract(server: MinecraftServer): JsonElement = JsonObject().apply {
+        add("block", nonVanillaTags(BuiltInRegistries.BLOCK))
+        add("item", nonVanillaTags(BuiltInRegistries.ITEM))
+    }
 
-        BuiltInRegistries.BLOCK.getTags().forEach { namedHolderSet ->
-            if (namedHolderSet.size() > 0 && namedHolderSet.key().location().namespace != "minecraft") {
-                val entriesArray = JsonArray()
-                namedHolderSet.stream().forEach { holder ->
-                    holder.unwrapKey().ifPresent { key ->
-                        entriesArray.add(key.identifier().toString())
-                    }
-                }
-                blockTagsJson.add(namedHolderSet.key().location().toString(), entriesArray)
+    /** Tags and their entries are sorted because neither has a stable order between runs. */
+    private fun <T : Any> nonVanillaTags(registry: Registry<T>): JsonObject {
+        val tags = sortedMapOf<String, List<String>>()
+        registry.getTags().forEach { tag ->
+            val key = tag.key().location()
+            if (tag.size() > 0 && key.namespace != "minecraft") {
+                tags[key.toString()] = tag.mapNotNull { it.unwrapKey().orElse(null)?.identifier()?.toString() }.sorted()
             }
         }
-        topLevelJson.add("block", blockTagsJson)
 
-        val itemTagsJson = JsonObject()
-        BuiltInRegistries.ITEM.getTags().forEach { namedHolderSet ->
-            if (namedHolderSet.size() > 0 && namedHolderSet.key().location().namespace != "minecraft") {
-                val entriesArray = JsonArray()
-                namedHolderSet.stream().forEach { holder ->
-                    holder.unwrapKey().ifPresent { key ->
-                        entriesArray.add(key.identifier().toString())
-                    }
-                }
-                itemTagsJson.add(namedHolderSet.key().location().toString(), entriesArray)
+        return JsonObject().apply {
+            for ((key, entries) in tags) {
+                add(key, JsonArray().apply { entries.forEach(::add) })
             }
         }
-        topLevelJson.add("item", itemTagsJson)
-        return topLevelJson
     }
 }

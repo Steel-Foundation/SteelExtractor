@@ -19,7 +19,8 @@ class CandleCakes : SteelExtractor.Extractor {
         @Suppress("UNCHECKED_CAST") val BY_CANDLES: Map<CandleBlock, CandleCakeBlock> =
             field.get(null) as Map<CandleBlock, CandleCakeBlock>
         return JsonObject().apply {
-            BY_CANDLES.forEach { (key, value) ->
+            // The map is unordered.
+            BY_CANDLES.entries.sortedBy { BuiltInRegistries.BLOCK.getId(it.key) }.forEach { (key, value) ->
                 addProperty(
                     BuiltInRegistries.BLOCK.getKey(key).path,
                     BuiltInRegistries.BLOCK.getKey(value).path,
