@@ -35,6 +35,11 @@ public class ChunkStepMixin {
             return;
         }
 
+        if (this.targetStatus == ChunkStatus.BIOMES) {
+            String hash = ChunkStageHashStorage.INSTANCE.computeBiomeHash(java.util.Arrays.asList(chunk.getSections()));
+            ChunkStageHashStorage.INSTANCE.storeHash(chunk.getPos(), dimension, this.targetStatus.toString(), hash);
+        }
+
         if (IMMEDIATE_HASH_STAGES.contains(this.targetStatus)) {
             LevelChunkSection[] sections = chunk.getSections();
             if (ChunkStageHashStorage.INSTANCE.getEnableBinaryDump()) {

@@ -185,6 +185,22 @@ object ChunkStageHashStorage {
         return values
     }
 
+    /** Hashes the block-resolution biome names of every section in YZX order. */
+    fun computeBiomeHash(sections: Iterable<net.minecraft.world.level.chunk.LevelChunkSection>): String {
+        val md = MessageDigest.getInstance("MD5")
+        for (section in sections) {
+            for (y in 0 until 16) {
+                for (z in 0 until 16) {
+                    for (x in 0 until 16) {
+                        val key = section.getBiome(x, y, z).unwrapKey().orElseThrow()
+                        md.update(key.identifier().path.toByteArray(Charsets.UTF_8))
+                    }
+                }
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
     fun computeBlockHash(sections: Iterable<net.minecraft.world.level.chunk.LevelChunkSection>): String {
         val md = MessageDigest.getInstance("MD5")
         for (section in sections) {

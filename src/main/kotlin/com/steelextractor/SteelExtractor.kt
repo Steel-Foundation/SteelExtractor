@@ -21,8 +21,8 @@ import com.steelextractor.extractors.MenuTypes
 import com.steelextractor.extractors.MobEffects
 import com.steelextractor.extractors.Packets
 import com.steelextractor.extractors.LevelEvents
+import com.steelextractor.extractors.SessionKeyExchanges
 import com.steelextractor.extractors.SoundEvents
-import com.steelextractor.extractors.SoundTypes
 import com.steelextractor.extractors.MultiNoiseBiomeParameters
 import com.steelextractor.extractors.BiomeHashes
 import com.steelextractor.extractors.VillagerProfessionRegistryExtractor
@@ -30,7 +30,10 @@ import com.steelextractor.extractors.VillagerTypeRegistryExtractor
 import com.steelextractor.extractors.CandleCakes
 import com.steelextractor.extractors.ChunkStageHashes
 import com.steelextractor.extractors.CustomStatRegistryExtractor
+import com.steelextractor.extractors.CommandArgumentTypeRegistryExtractor
+import com.steelextractor.extractors.CommandSuggestionTypeRegistryExtractor
 import com.steelextractor.extractors.Commands
+import com.steelextractor.extractors.EntitySpawnPlacements
 import com.steelextractor.extractors.EntityVariantEnums
 import com.steelextractor.extractors.EntityVariantRegistries
 import com.steelextractor.extractors.FireFlammables
@@ -261,6 +264,8 @@ object SteelExtractor : ModInitializer {
         addUnlessDisabled("BLOCK_SPAWN_RULES") { BlockSpawnRules() }
         addUnlessDisabled("BLOCK_ENTITIES") { BlockEntities() }
         addUnlessDisabled("COMMANDS") { Commands() }
+        addUnlessDisabled("COMMAND_ARGUMENT_TYPES") { CommandArgumentTypeRegistryExtractor() }
+        addUnlessDisabled("COMMAND_SUGGESTION_TYPES") { CommandSuggestionTypeRegistryExtractor() }
         addUnlessDisabled("ITEMS") { Items() }
         addUnlessDisabled("DATA_COMPONENTS") { DataComponents() }
         addUnlessDisabled("PARTICLE_TYPES") { ParticleTypeRegistryExtractor() }
@@ -270,6 +275,7 @@ object SteelExtractor : ModInitializer {
         addUnlessDisabled("PACKETS") { Packets() }
         addUnlessDisabled("MENU_TYPES") { MenuTypes() }
         addUnlessDisabled("ENTITIES") { Entities() }
+        addUnlessDisabled("ENTITY_SPAWN_PLACEMENTS") { EntitySpawnPlacements() }
         addUnlessDisabled("ENTITY_VARIANT_ENUMS") { EntityVariantEnums() }
         addUnlessDisabled("ENTITY_VARIANT_REGISTRIES") { EntityVariantRegistries() }
         addUnlessDisabled("ENTITY_EVENTS") { EntityEvents() }
@@ -279,7 +285,6 @@ object SteelExtractor : ModInitializer {
         addUnlessDisabled("ATTRIBUTES") { Attributes() }
         addUnlessDisabled("MOB_EFFECTS") { MobEffects() }
         addUnlessDisabled("POTIONS") { Potions() }
-        addUnlessDisabled("SOUND_TYPES") { SoundTypes() }
         addUnlessDisabled("MAP_DECORATION_TYPES") { MapDecorationTypeRegistryExtractor() }
         addUnlessDisabled("MAP_COLORS") { MapColors() }
         addUnlessDisabled("BLOCK_MAP_COLORS") { BlockMapColors() }
@@ -297,6 +302,7 @@ object SteelExtractor : ModInitializer {
         addUnlessDisabled("GAME_EVENTS") { GameEvents() }
         addUnlessDisabled("CUSTOM_STATS") { CustomStatRegistryExtractor() }
         addUnlessDisabled("STAT_TYPES") { StatTypeRegistryExtractor() }
+        addUnlessDisabled("SESSION_KEY_EXCHANGES") { SessionKeyExchanges() }
         addUnlessDisabled("TNT_EXPLOSION_ORDER") { TntExplosionOrder() }
         addUnlessDisabled("NUMBER_FORMAT_TYPES") { NumberFormatTypeRegistryExtractor() }
         addUnlessDisabled("PERMISSION") { Permission() }

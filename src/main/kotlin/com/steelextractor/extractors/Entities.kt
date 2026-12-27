@@ -18,8 +18,10 @@ import net.minecraft.server.level.ClientInformation
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityAttachment
+import net.minecraft.world.entity.EntityDimensions
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.Mob
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.monster.zombie.ZombieVillager
@@ -117,8 +119,8 @@ class Entities : SteelExtractor.Extractor {
                 }
 
                 // Extract baby dimensions for ageable entities
-                if (entity is LivingEntity) {
-                    entityTypeJson.add("baby_dimensions", extractBabyDimensions(entity))
+                if (entity is Mob) {
+                    extractBabyDimensions(entity)?.let { entityTypeJson.add("baby_dimensions", it) }
                 }
 
                 // Extract multi-part hitboxes (e.g., EnderDragon)
@@ -415,45 +417,27 @@ class Entities : SteelExtractor.Extractor {
         return attachmentsJson
     }
 
-    private fun extractBabyDimensions(entity: LivingEntity): JsonObject? {
+    private fun dimensionsJson(dimensions: EntityDimensions) = JsonObject().apply {
+        addProperty("width", dimensions.width())
+        addProperty("height", dimensions.height())
+        addProperty("eye_height", dimensions.eyeHeight())
+        add("attachments", extractAttachments(dimensions))
+    }
+
+    private fun extractBabyDimensions(mob: Mob): JsonObject? {
+        if (mob.ageScale != 1.0f) return null
+
         try {
-            // Get the age scale method via reflection to check if this entity supports babies
-            val getAgeScaleMethod = LivingEntity::class.java.getDeclaredMethod("getAgeScale")
-            getAgeScaleMethod.isAccessible = true
-            val currentAgeScale = getAgeScaleMethod.invoke(entity) as Float
+            mob.setBaby(true)
+            // Mobs that cannot be babies ignore setBaby.
+            if (!mob.isBaby) return null
 
-            // If age scale is 1.0, the entity is adult - try to get baby scale
-            // Most baby mobs have 0.5 scale
-            if (currentAgeScale == 1.0f) {
-                // Check if entity has setBaby method (AgeableMob)
-                val setBabyMethod = try {
-                    entity::class.java.getMethod("setBaby", Boolean::class.java)
-                } catch (_: NoSuchMethodException) {
-                    null
-                }
-
-                if (setBabyMethod != null) {
-                    // Set to baby, get dimensions, then restore
-                    setBabyMethod.invoke(entity, true)
-                    entity.refreshDimensions()
-
-                    val babyDimensions = entity.getDimensions(Pose.STANDING)
-                    val babyJson = JsonObject()
-                    babyJson.addProperty("width", babyDimensions.width())
-                    babyJson.addProperty("height", babyDimensions.height())
-                    babyJson.addProperty("eye_height", babyDimensions.eyeHeight())
-
-                    // Restore to adult
-                    setBabyMethod.invoke(entity, false)
-                    entity.refreshDimensions()
-
-                    return babyJson
-                }
-            }
-        } catch (_: Exception) {
-            // Entity doesn't support baby dimensions
+            mob.refreshDimensions()
+            return dimensionsJson(mob.getDimensions(Pose.STANDING))
+        } finally {
+            mob.setBaby(false)
+            mob.refreshDimensions()
         }
-        return null
     }
 
     private fun extractDragonParts(dragon: EnderDragon): JsonArray {

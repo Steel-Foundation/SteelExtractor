@@ -74,9 +74,10 @@ public final class ChunkSpawnTraces {
         if (!trace.spawnMobs) return;
 
         // Resolve the diagnostic biome IDs after the spawn loop so the reads cannot affect it.
-        var biomes = level.getBiomeManager();
-        trace.sourceBiome = biomes.getBiome(sourcePos).unwrapKey().orElseThrow().identifier().toString();
-        trace.probabilityBiome = biomes.getNoiseBiomeAtPosition(sourcePos).unwrapKey().orElseThrow().identifier().toString();
+        // The probability attribute samples the same block-resolution biome as the spawn list.
+        String biome = level.getBiome(sourcePos).unwrapKey().orElseThrow().identifier().toString();
+        trace.sourceBiome = biome;
+        trace.probabilityBiome = biome;
         float probability = level.environmentAttributes().getValue(EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY, sourcePos);
         trace.creatureProbabilityBits = HEX.toHexDigits(Float.floatToRawIntBits(probability));
     }
